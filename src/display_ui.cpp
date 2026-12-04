@@ -130,7 +130,9 @@ void updateDisplayUI(
     // ==========================================
     g_canvas.drawRoundRect(2, 106, 131, 91, 3, 0x39E7);
     g_canvas.setTextColor(TFT_GOLD, TFT_BLACK);
-    g_canvas.drawString("MOTORS (MAX 2252)", 6, 109, &fonts::Font0);
+    char motorTitle[24];
+    snprintf(motorTitle, sizeof(motorTitle), "MOTORS (MAX %d%%)", PWM_DUTY_MAX_LIMIT);
+    g_canvas.drawString(motorTitle, 6, 109, &fonts::Font0);
 
     auto drawWheelBox = [&](int x, int y, const char *name, const WheelStatus &ws) {
         uint16_t boxColor = 0x2104;
@@ -158,7 +160,7 @@ void updateDisplayUI(
 
         int32_t signedPwm = (ws.direction < 0) ? -(int32_t)ws.pwm_val : (int32_t)ws.pwm_val;
         char pwmStr[16];
-        snprintf(pwmStr, sizeof(pwmStr), "%+5d", (int)signedPwm);
+        snprintf(pwmStr, sizeof(pwmStr), "%+4d%%", (int)signedPwm);
         g_canvas.drawString(pwmStr, x + 4, y + 17, &fonts::Font0);
     };
 
@@ -175,10 +177,10 @@ void updateDisplayUI(
     // 1行目: デバイス状態
     if (motorState.initialized) {
         g_canvas.setTextColor(TFT_GREEN, TFT_BLACK);
-        g_canvas.drawString("PCA:OK", 6, 203, &fonts::Font0);
+        g_canvas.drawString("8SV:OK", 6, 203, &fonts::Font0);
     } else {
         g_canvas.setTextColor(TFT_RED, TFT_BLACK);
-        g_canvas.drawString("PCA:NG", 6, 203, &fonts::Font0);
+        g_canvas.drawString("8SV:NG", 6, 203, &fonts::Font0);
     }
 
     char jStr[32];

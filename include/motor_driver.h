@@ -2,13 +2,13 @@
 
 #include <Arduino.h>
 #include <Wire.h>
-#include <Adafruit_PWMServoDriver.h>
+#include <M5_UNIT_8SERVO.h>
 #include "config.h"
 
 // 車輪ごとの状態構造体
 struct WheelStatus {
     float target_v;      // 正規化目標速度 (-1.0 〜 1.0)
-    uint16_t pwm_val;    // 適用されたPWM値 (0 〜 3071)
+    uint16_t pwm_val;    // 適用されたPWMデューティ比 (0 〜 PWM_DUTY_MAX_LIMIT %)
     int8_t direction;    // 1: 正転, -1: 逆転, 0: 停止
 };
 
@@ -21,7 +21,7 @@ struct RoverMotorState {
     float current_vx;    // 指令Vx
     float current_vy;    // 指令Vy
     float current_omega; // 指令Omega
-    bool initialized;    // PCA9685初期化成功フラグ
+    bool initialized;    // Unit 8Servo初期化成功フラグ
 };
 
 // 初期化

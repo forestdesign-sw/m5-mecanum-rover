@@ -13,8 +13,7 @@
 // ==========================================
 // I2C スレーブデバイスアドレス
 // ==========================================
-#define PCA9685_I2C_ADDR          0x40
-#define PCA9685_PWM_FREQ          1000  // 1000 Hz
+#define UNIT_8SERVO_I2C_ADDR      0x25  // M5Stack Unit 8Servo (PWMモード: 1000 Hz)
 
 // ツインスティック用アドレス定義
 #define JOYSTICK_MOVE_ADDR        0x63  // 移動用スティック (Vx, Vy) デフォルト
@@ -22,32 +21,32 @@
 #define JOYSTICK_LEGACY_ADDR      0x52  // 初代 Unit Joystick 用フォールバック
 
 // ==========================================
-// PCA9685 出力チャンネルアサイン (L298N x 2台)
+// Unit 8Servo 出力チャンネルアサイン (L298N x 2台)
 // ==========================================
-// 実機配線修正: 左前(FL)と左後(RL)のチャンネル入れ替え
-// FL: 左前 (Front-Left) -> PCA9685 CH 4, 5
+// 実機配線: 左前(FL)と左後(RL)のチャンネル入れ替え済み（配置変更なし）
+// FL: 左前 (Front-Left) -> CH 4, 5
 #define CH_FL_IN1                 4
 #define CH_FL_IN2                 5
 
-// FR: 右前 (Front-Right) -> PCA9685 CH 2, 3
+// FR: 右前 (Front-Right) -> CH 2, 3
 #define CH_FR_IN3                 2
 #define CH_FR_IN4                 3
 
-// RL: 左後 (Rear-Left) -> PCA9685 CH 0, 1
+// RL: 左後 (Rear-Left) -> CH 0, 1
 #define CH_RL_IN1                 0
 #define CH_RL_IN2                 1
 
-// RR: 右後 (Rear-Right) -> PCA9685 CH 6, 7
+// RR: 右後 (Rear-Right) -> CH 6, 7
 #define CH_RR_IN3                 6
 #define CH_RR_IN4                 7
 
 // ==========================================
 // モーター制御パラメータ
 // ==========================================
-// 12bit PWM 最大値 (0〜4095)
-#define PWM_MAX_RESOLUTION        4095
-// PWMデューティ制限 (MAX_PWM = 2252)
-#define PWM_DUTY_MAX_LIMIT        2252
+// Unit 8Servo PWM デューティ最大値 (0〜100%, 周波数 1kHz)
+#define PWM_MAX_RESOLUTION        100
+// PWMデューティ制限 (従来の 2252/4095 ≒ 55% 制限を維持)
+#define PWM_DUTY_MAX_LIMIT        55
 
 // ==========================================
 // ジョイスティック制御パラメータ

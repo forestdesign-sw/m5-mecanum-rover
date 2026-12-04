@@ -1,8 +1,16 @@
 #include "motor_driver.h"
 #include <math.h>
 
-static Adafruit_PWMServoDriver g_pwmDriver(PCA9685_I2C_ADDR);
+static M5_UNIT_8SERVO g_servoDriver;
 static RoverMotorState g_state = {};
+static uint8_t s_lastDuty[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+
+static void writeChannelDuty(uint8_t ch, uint8_t duty) {
+    if (!g_state.initialized || ch >= 8) return;
+    if (s_lastDuty[ch] == duty) return;
+    g_servoDriver.setPWM(ch, duty);
+    s_lastDuty[ch] = duty;
+}
 
 static void applyWheelOutput(uint8_t in1_ch, uint8_t in2_ch, float v, WheelStatus &ws) {
     ws.target_v = v;
@@ -13,42 +21,45 @@ static void applyWheelOutput(uint8_t in1_ch, uint8_t in2_ch, float v, WheelStatu
         if (raw_pwm > PWM_DUTY_MAX_LIMIT) raw_pwm = PWM_DUTY_MAX_LIMIT;
         ws.pwm_val = (uint16_t)raw_pwm;
 
-        if (g_state.initialized) {
-            g_pwmDriver.setPWM(in1_ch, 0, ws.pwm_val);
-            g_pwmDriver.setPWM(in2_ch, 0, 0);
-        }
+        // 先に非駆動側を0にしてL298Nの同時HIGHを防止
+        writeChannelDuty(in2_ch, 0);
+        writeChannelDuty(in1_ch, (uint8_t)ws.pwm_val);
     } else if (v < -0.001f) {
         ws.direction = -1; // 逆転
         uint32_t raw_pwm = (uint32_t)(-v * (float)PWM_DUTY_MAX_LIMIT + 0.5f);
         if (raw_pwm > PWM_DUTY_MAX_LIMIT) raw_pwm = PWM_DUTY_MAX_LIMIT;
         ws.pwm_val = (uint16_t)raw_pwm;
 
-        if (g_state.initialized) {
-            g_pwmDriver.setPWM(in1_ch, 0, 0);
-            g_pwmDriver.setPWM(in2_ch, 0, ws.pwm_val);
-        }
+        // 先に非駆動側を0にしてL298Nの同時HIGHを防止
+        writeChannelDuty(in1_ch, 0);
+        writeChannelDuty(in2_ch, (uint8_t)ws.pwm_val);
     } else {
         ws.direction = 0; // 停止
         ws.pwm_val = 0;
 
-        if (g_state.initialized) {
-            g_pwmDriver.setPWM(in1_ch, 0, 0);
-            g_pwmDriver.setPWM(in2_ch, 0, 0);
-        }
+        writeChannelDuty(in1_ch, 0);
+        writeChannelDuty(in2_ch, 0);
     }
 }
 
 bool initMotorDriver(TwoWire &wireInstance) {
-    // PCA9685 通信確認
-    wireInstance.beginTransmission(PCA9685_I2C_ADDR);
-    if (wireInstance.endTransmission() != 0) {
+    memset(s_lastDuty, 0xFF, sizeof(s_lastDuty));
+
+    // M5Stack Unit 8Servo 初期化・接続確認 (デフォルト 0x25)
+    if (!g_servoDriver.begin(&wireInstance, I2C_SDA_PIN, I2C_SCL_PIN, UNIT_8SERVO_I2C_ADDR)) {
         g_state.initialized = false;
         return false;
     }
 
-    g_pwmDriver = Adafruit_PWMServoDriver(PCA9685_I2C_ADDR, wireInstance);
-    g_pwmDriver.begin();
-    g_pwmDriver.setPWMFreq(PCA9685_PWM_FREQ);
+    // begin() 内の Wire.begin() でリセットされたI2Cクロックを再設定
+    wireInstance.setClock((uint32_t)I2C_FREQ_HZ);
+
+    // 全8チャンネルを汎用PWM出力モード (1kHz, 0〜100%) に設定
+    if (!g_servoDriver.setAllPinMode(PWM_MODE)) {
+        g_state.initialized = false;
+        return false;
+    }
+    delay(10);
 
     g_state.initialized = true;
 

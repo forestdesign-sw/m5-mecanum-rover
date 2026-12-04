@@ -34,9 +34,9 @@ void setup() {
 
     // 3. モータードライバー初期化
     if (initMotorDriver(Wire)) {
-        Serial.println("[OK] PCA9685 Initialized (0x40)");
+        Serial.println("[OK] Unit 8Servo Initialized (0x25)");
     } else {
-        Serial.println("[ERR] PCA9685 Not Found!");
+        Serial.println("[ERR] Unit 8Servo Not Found!");
     }
 
     // 4. ジョイスティック初期化
