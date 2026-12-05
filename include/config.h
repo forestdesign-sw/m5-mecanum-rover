@@ -64,7 +64,15 @@
 // ==========================================
 // フェールセーフ設定
 // ==========================================
-#define BLE_PACKET_TIMEOUT_MS     500   // 500ms通信途絶で自動停止
+#define ESPNOW_PACKET_TIMEOUT_MS  200   // ESP-NOW: 200ms通信途絶で即時フェールセーフ停止
+#define ESPNOW_DISCONNECT_MS      3000  // ESP-NOW: 3000ms通信途絶で待機状態(他モード許可)へ復帰
+#define BLE_PACKET_TIMEOUT_MS     500   // BLE: 500ms通信途絶で自動停止
+
+// ==========================================
+// ESP-NOW 設定 (M5Stack NanoC6 無線ジョイスティック)
+// ==========================================
+#define ESPNOW_WIFI_CHANNEL       1            // Wi-Fi チャンネル固定 (1ch)
+#define ESPNOW_PACKET_MAGIC       0x4D434E36UL // 識別マジックナンバー "MCN6"
 
 // ==========================================
 // BLE 設定 (Nordic UART Service: NUS)

@@ -4,6 +4,7 @@
 #include "config.h"
 
 struct BleStatus {
+    bool initialized;
     bool connected;
     float vx;
     float vy;
@@ -15,7 +16,7 @@ struct BleStatus {
 };
 
 // BLE UARTの初期化とアドバタイズ開始
-void initBleController();
+bool initBleController();
 
 // BLEからの制御入力の更新・フェールセーフチェック
 // 戻り値: 有効なBLE制御コマンドがアクティブな場合は true

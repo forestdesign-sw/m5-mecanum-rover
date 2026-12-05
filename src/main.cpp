@@ -5,6 +5,7 @@
 #include "config.h"
 #include "motor_driver.h"
 #include "joystick_controller.h"
+#include "espnow_controller.h"
 #include "ble_controller.h"
 #include "display_ui.h"
 
@@ -25,21 +26,18 @@ void setup() {
     Serial.println("     Dual Joystick Supported     ");
     Serial.println("=================================");
 
-    // 1. UIの初期化
-    initDisplayUI();
-
-    // 2. I2Cバス初期化
+    // 1. I2Cバス初期化
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, (uint32_t)I2C_FREQ_HZ);
     delay(50);
 
-    // 3. モータードライバー初期化
+    // 2. モータードライバー初期化
     if (initMotorDriver(Wire)) {
         Serial.println("[OK] Unit 8Servo Initialized (0x25)");
     } else {
         Serial.println("[ERR] Unit 8Servo Not Found!");
     }
 
-    // 4. ジョイスティック初期化
+    // 3. ジョイスティック初期化
     if (initJoystick(Wire)) {
         const auto &dj = getJoystickData();
         Serial.printf("[OK] Joysticks Detected: Move(0x63):%s, Turn(0x64):%s\n",
@@ -49,10 +47,22 @@ void setup() {
         Serial.println("[INFO] No Joystick detected at startup (Will scan in loop)");
     }
 
-    // 5. BLE UART初期化
-    initBleController();
-    Serial.println("[OK] BLE UART Initialized (M5-Mecanum-Rover)");
+    // 4. 無線モジュール初期化 (内部DMA/DRAM断片化を防ぐため Sprite 確保より先に Wi-Fi / BLE を初期化する)
+    if (!initEspNowController()) {
+        Serial.println("[ERR] ESP-NOW Initialization Failed!");
+    }
 
+    if (initBleController()) {
+        Serial.println("[OK] BLE UART Initialized (M5-Mecanum-Rover)");
+    } else {
+        Serial.println("[ERR] BLE UART Initialization Failed!");
+    }
+
+    // 5. UIの初期化 (8bit カラー Sprite 確保)
+    initDisplayUI();
+
+    Serial.printf("[MEM] FreeHeap=%u bytes, MaxAlloc=%u bytes\n",
+        (unsigned int)ESP.getFreeHeap(), (unsigned int)ESP.getMaxAllocHeap());
     Serial.println("Ready.");
 }
 
@@ -112,13 +122,27 @@ void loop() {
 
     // -------------------------------------------------------------
     // コントロール入力の判定とモーター指令
+    // 優先順位: 1.E-STOP > 2.ESP-NOW > 3.BLE > 4.有線Joystick2 > 5.IDLE
     // -------------------------------------------------------------
     ControlSource activeSource = SOURCE_NONE;
+
+    // E-STOP中もUI表示用にESP-NOWステータスとタイムアウト判定を毎ループ更新する
+    float espVx = 0.0f, espVy = 0.0f, espOmega = 0.0f;
+    const bool espActive = updateEspNowController(espVx, espVy, espOmega);
+    const EspNowStatus &espNow = getEspNowStatus();
     const BleStatus &ble = getBleStatus();
 
     if (g_estopActive) {
         stopMotors();
         activeSource = SOURCE_ESTOP;
+    } else if (espActive) {
+        if (espNow.failsafe_triggered) {
+            stopMotors();
+            activeSource = SOURCE_FAILSAFE;
+        } else {
+            setMotorVelocities(espVx, espVy, espOmega);
+            activeSource = SOURCE_ESPNOW;
+        }
     } else if (ble.connected) {
         float bleVx = 0.0f, bleVy = 0.0f, bleOmega = 0.0f;
         updateBleController(bleVx, bleVy, bleOmega);
@@ -131,7 +155,7 @@ void loop() {
             activeSource = SOURCE_BLE;
         }
     } else {
-        // ジョイスティック入力処理 (0x63, 0x64)
+        // ジョイスティック入力処理 (0x63, 0x64, 0x52)
         if (updateJoystick(Wire)) {
             const DualJoystickData &dj = getJoystickData();
             setMotorVelocities(dj.vx, dj.vy, dj.omega);
@@ -152,7 +176,8 @@ void loop() {
             activeSource,
             getMotorState(),
             getJoystickData(),
-            getBleStatus(),
+            espNow,
+            ble,
             g_estopActive
         );
     }

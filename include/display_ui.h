@@ -4,11 +4,13 @@
 #include <M5Unified.h>
 #include "motor_driver.h"
 #include "joystick_controller.h"
+#include "espnow_controller.h"
 #include "ble_controller.h"
 
 enum ControlSource {
     SOURCE_NONE,
     SOURCE_JOYSTICK,
+    SOURCE_ESPNOW,
     SOURCE_BLE,
     SOURCE_FAILSAFE,
     SOURCE_ESTOP
@@ -22,6 +24,7 @@ void updateDisplayUI(
     ControlSource source,
     const RoverMotorState &motorState,
     const DualJoystickData &dualJoy,
+    const EspNowStatus &espNowStatus,
     const BleStatus &bleStatus,
     bool estopActive
 );
